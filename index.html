@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Plant Watering Tracker</title>
+  <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --green-dark:  #1b4332;
+      --green-mid:   #2d6a4f;
+      --green-light: #52b788;
+      --green-pale:  #b7e4c7;
+      --green-bg:    #d8f3dc;
+      --amber:       #f4a261;
+      --red:         #e63946;
+      --gray-100:    #f8fafb;
+      --gray-200:    #e9ecef;
+      --gray-500:    #868e96;
+      --gray-700:    #495057;
+      --shadow-sm:   0 2px 8px rgba(0,0,0,.08);
+      --shadow-md:   0 6px 24px rgba(0,0,0,.13);
+      --radius:      16px;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: linear-gradient(135deg, #e8f5e9 0%, #c8e6c9 50%, #a5d6a7 100%);
+      min-height: 100vh;
+      color: var(--gray-700);
+    }
+
+    /* ══════════════ KEYFRAME LIBRARY ══════════════ */
+    @keyframes slideDown {
+      from { transform: translateY(-60px); opacity: 0; }
+      to   { transform: translateY(0);     opacity: 1; }
+    }
+    @keyframes fadeUp {
+      from { transform: translateY(32px) scale(.96); opacity: 0; }
+      to   { transform: translateY(0)    scale(1);   opacity: 1; }
+    }
+    @keyframes popIn {
+      0%   { transform: scale(.7);    opacity: 0; }
+      70%  { transform: scale(1.06);  opacity: 1; }
+      100% { transform: scale(1);     opacity: 1; }
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to   { opacity: 1; }
+    }
+    @keyframes wobble {
+      0%,100% { transform: rotate(0deg);  }
+      20%     { transform: rotate(-12deg);}
+      40%     { transform: rotate(12deg); }
+      60%     { transform: rotate(-8deg); }
+      80%     { transform: rotate(8deg);  }
+    }
+    @keyframes pulse {
+      0%,100% { transform: scale(1);    }
+      50%     { transform: scale(1.1);  }
+    }
+    @keyframes float {
+      0%,100% { transform: translateY(0);    }
+      50%     { transform: translateY(-12px);}
+    }
+    @keyframes toastIn {
+      from { transform: translateX(110%) scale(.85); opacity: 0; }
+      to   { transform: translateX(0)    scale(1);   opacity: 1; }
+    }
+    @keyframes toastOut {
+      from { transform: translateX(0)    scale(1);   opacity: 1; }
+      to   { transform: translateX(110%) scale(.85); opacity: 0; }
+    }
+    @keyframes ripple {
+      to { transform: scale(4); opacity: 0; }
+    }
+    @keyframes dropFall {
+      0%   { transform: translateY(-10px) scale(1);  opacity: 1; }
+      100% { transform: translateY(180px) scale(.5); opacity: 0; }
+    }
+    @keyframes shimmer {
+      0%   { background-position: -200% center; }
+      100% { background-position:  200% center; }
+    }
+    @keyframes countUp {
+      from { transform: translateY(12px); opacity: 0; }
+      to   { transform: translateY(0);    opacity: 1; }
+    }
+    @keyframes shake {
+      0%,100% { transform: translateX(0);  }
+      20%     { transform: translateX(-6px);}
+      40%     { transform: translateX(6px); }
+      60%     { transform: translateX(-4px);}
+      80%     { transform: translateX(4px); }
+    }
+    @keyframes progressFill {
+      from { width: 0 !important; }
+    }
+
+    /* ══════════════ HEADER ══════════════ */
+    header {
+      background: linear-gradient(135deg, var(--green-dark), var(--green-mid));
+      color: white;
+      padding: 24px 32px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      box-shadow: 0 4px 20px rgba(27,67,50,.3);
+      overflow: hidden;
+      position: relative;
+      animation: slideDown .6s cubic-bezier(.22,1,.36,1) both;
+    }
+    .header-orb {
+      position: absolute; right: -40px; top: -40px;
+      width: 160px; height: 160px;
+      background: rgba(255,255,255,.07); border-radius: 50%;
+      pointer-events: none;
+      animation: float 6s ease-in-out infinite;
+    }
+    .header-orb2 {
+      position: absolute; right: 100px; bottom: -60px;
+      width: 100px; height: 100px;
+      background: rgba(255,255,255,.05); border-radius: 50%;
+      pointer-events: none;
+      animation: float 8s ease-in-out infinite reverse;
+    }
+    .logo {
+      font-size: 2.4rem;
+      animation: wobble 1.8s ease-in-out .6s 1;
+      display: inline-block;
+    }
+    header h1 { font-size: 1.6rem; font-weight: 700; letter-spacing: -.3px; }
+    header p  { font-size: .85rem; opacity: .8; margin-top: 2px; }
+
+    /* ══════════════ STATS ══════════════ */
+    .stats-bar {
+      display: flex; gap: 12px;
+      padding: 20px 32px; flex-wrap: wrap;
+    }
+    .stat-card {
+      background: white; border-radius: var(--radius);
+      padding: 16px 24px; flex: 1; min-width: 140px;
+      box-shadow: var(--shadow-sm); text-align: center;
+      transition: transform .2s, box-shadow .2s;
+      opacity: 0;
+      animation: fadeUp .5s cubic-bezier(.22,1,.36,1) forwards;
+    }
+    .stat-card:hover { transform: translateY(-4px) scale(1.03); box-shadow: var(--shadow-md); }
+    .stat-card:nth-child(1) { animation-delay: .15s; }
+    .stat-card:nth-child(2) { animation-delay: .23s; }
+    .stat-card:nth-child(3) { animation-delay: .31s; }
+    .stat-card:nth-child(4) { animation-delay: .39s; }
+    .stat-card .number { font-size: 2rem; font-weight: 800; line-height: 1; animation: countUp .4s ease both; }
+    .stat-card .label  { font-size: .75rem; color: var(--gray-500); margin-top: 4px; text-transform: uppercase; letter-spacing: .5px; }
+    .stat-card.ok     .number { color: var(--green-light); }
+    .stat-card.warn   .number { color: var(--amber); }
+    .stat-card.danger .number { color: var(--red); }
+    .stat-card.total  .number { color: var(--green-mid); }
+
+    /* ══════════════ MAIN ══════════════ */
+    main { padding: 0 32px 40px; }
+
+    /* ══════════════ ADD FORM ══════════════ */
+    .add-section {
+      background: white; border-radius: var(--radius);
+      padding: 24px; margin-bottom: 24px;
+      box-shadow: var(--shadow-sm);
+      opacity: 0;
+      animation: fadeUp .5s .5s cubic-bezier(.22,1,.36,1) forwards;
+    }
+    .add-section h2 {
+      font-size: 1rem; font-weight: 700;
+      color: var(--green-dark); margin-bottom: 16px;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .add-form { display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-end; }
+    .form-group { display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 140px; }
+    .form-group label { font-size: .75rem; font-weight: 600; color: var(--gray-500); text-transform: uppercase; letter-spacing: .4px; }
+    .form-group input, .form-group select {
+      padding: 10px 14px; border: 2px solid var(--gray-200);
+      border-radius: 10px; font-size: .95rem;
+      transition: border .2s, box-shadow .2s; outline: none;
+      background: var(--gray-100);
+    }
+    .form-group input:focus, .form-group select:focus {
+      border-color: var(--green-light); background: white;
+      box-shadow: 0 0 0 3px rgba(82,183,136,.15);
+    }
+    .btn-add {
+      padding: 10px 24px;
+      background: linear-gradient(135deg, var(--green-mid), var(--green-dark));
+      color: white; border: none; border-radius: 10px;
+      font-size: .95rem; font-weight: 700; cursor: pointer;
+      white-space: nowrap; align-self: flex-end;
+      transition: transform .15s, box-shadow .2s;
+    }
+    .btn-add:hover { transform: translateY(-2px); box-shadow: 0 5px 14px rgba(45,106,79,.4); }
+    .btn-add:active { transform: translateY(0) scale(.96); }
+
+    /* ══════════════ FILTERS ══════════════ */
+    .filters {
+      display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap;
+      opacity: 0; animation: fadeIn .4s .65s forwards;
+    }
+    .filter-btn {
+      padding: 8px 18px; border-radius: 20px;
+      border: 2px solid transparent; cursor: pointer;
+      font-size: .85rem; font-weight: 600;
+      background: white; color: var(--gray-700);
+      box-shadow: var(--shadow-sm);
+      transition: transform .15s, box-shadow .15s, background .2s, color .2s;
+    }
+    .filter-btn:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+    .filter-btn:active { transform: scale(.95); }
+    .filter-btn.all.active    { background: var(--green-mid);   color: white; }
+    .filter-btn.danger.active { background: var(--red);         color: white; }
+    .filter-btn.warn.active   { background: var(--amber);       color: white; }
+    .filter-btn.ok.active     { background: var(--green-light); color: white; }
+
+    /* ══════════════ PLANT GRID ══════════════ */
+    .plant-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 16px;
+    }
+
+    /* ══════════════ PLANT CARD ══════════════ */
+    .plant-card {
+      background: white; border-radius: var(--radius);
+      padding: 20px; box-shadow: var(--shadow-sm);
+      border-left: 5px solid var(--gray-200);
+      position: relative; overflow: hidden;
+      transition: transform .25s cubic-bezier(.22,1,.36,1), box-shadow .25s;
+    }
+    .plant-card.entering {
+      animation: popIn .45s cubic-bezier(.22,1,.36,1) both;
+    }
+    .plant-card.removing {
+      animation: fadeUp .3s reverse both;
+      pointer-events: none;
+    }
+    .plant-card:hover {
+      transform: translateY(-5px);
+      box-shadow: var(--shadow-md);
+    }
+    .plant-card.ok     { border-left-color: var(--green-light); }
+    .plant-card.warn   { border-left-color: var(--amber); }
+    .plant-card.danger { border-left-color: var(--red); }
+
+    /* shimmer on hover */
+    .plant-card::after {
+      content: '';
+      position: absolute; inset: 0;
+      background: linear-gradient(120deg,
+        transparent 25%, rgba(255,255,255,.3) 50%, transparent 75%);
+      background-size: 200% 100%;
+      opacity: 0;
+      transition: opacity .3s;
+      pointer-events: none;
+    }
+    .plant-card:hover::after {
+      opacity: 1;
+      animation: shimmer .6s ease forwards;
+    }
+
+    .card-top { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 14px; }
+
+    .plant-icon {
+      font-size: 2.4rem; line-height: 1; display: inline-block;
+      transition: transform .3s;
+    }
+    .plant-card:hover .plant-icon { transform: scale(1.15) rotate(-5deg); }
+    .plant-icon.overdue { animation: wobble 2.4s ease-in-out infinite; }
+
+    .badge {
+      font-size: .7rem; font-weight: 700;
+      padding: 4px 10px; border-radius: 20px;
+      text-transform: uppercase; letter-spacing: .4px;
+    }
+    .badge.ok     { background: var(--green-pale); color: var(--green-dark); }
+    .badge.warn   { background: #fde8d4; color: #b5481a; }
+    .badge.danger { background: #fde8ea; color: #b71c1c; animation: pulse 1.5s ease-in-out infinite; display: inline-block; }
+
+    .plant-name    { font-size: 1.15rem; font-weight: 700; color: var(--green-dark); margin-bottom: 4px; }
+    .plant-species { font-size: .82rem; color: var(--gray-500); margin-bottom: 14px; }
+
+    .info-row { display: flex; gap: 12px; margin-bottom: 14px; }
+    .info-chip {
+      display: flex; align-items: center; gap: 5px;
+      font-size: .78rem; color: var(--gray-500);
+      background: var(--gray-100); padding: 5px 10px; border-radius: 8px;
+    }
+    .info-chip .icon { font-size: 1rem; }
+
+    .progress-wrap { margin-bottom: 16px; }
+    .progress-label { display: flex; justify-content: space-between; font-size: .72rem; color: var(--gray-500); margin-bottom: 5px; }
+    .progress-bar   { height: 6px; background: var(--gray-200); border-radius: 99px; overflow: hidden; }
+    .progress-fill  {
+      height: 100%; border-radius: 99px;
+      animation: progressFill .9s .2s cubic-bezier(.22,1,.36,1) both;
+    }
+    .ok   .progress-fill { background: linear-gradient(90deg, var(--green-light), var(--green-pale)); }
+    .warn .progress-fill { background: linear-gradient(90deg, var(--amber), #fde8d4); }
+    .danger .progress-fill { background: linear-gradient(90deg, var(--red), #fde8ea); }
+
+    .card-actions { display: flex; gap: 8px; }
+    .btn-water {
+      flex: 1; padding: 10px;
+      background: linear-gradient(135deg, var(--green-light), var(--green-mid));
+      color: white; border: none; border-radius: 10px;
+      font-size: .88rem; font-weight: 700; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+      position: relative; overflow: hidden;
+      transition: transform .15s, box-shadow .15s;
+    }
+    .btn-water:hover { transform: translateY(-2px); box-shadow: 0 5px 14px rgba(82,183,136,.4); }
+    .btn-water:active { transform: scale(.95); }
+    .btn-water.watering { animation: shake .4s ease; }
+
+    .btn-delete {
+      padding: 10px 14px; background: var(--gray-100);
+      border: none; border-radius: 10px; cursor: pointer; font-size: 1rem;
+      transition: background .2s, transform .15s;
+    }
+    .btn-delete:hover { background: #fde8ea; transform: scale(1.08); }
+    .btn-delete:active { transform: scale(.92); }
+
+    /* ══════════════ RIPPLE ══════════════ */
+    .ripple {
+      position: absolute; border-radius: 50%;
+      background: rgba(255,255,255,.45);
+      transform: scale(0);
+      animation: ripple .55s linear forwards;
+      pointer-events: none;
+    }
+
+    /* ══════════════ WATER DROPS ══════════════ */
+    .drops-wrap { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 10; }
+    .drop {
+      position: absolute; font-size: 1.3rem;
+      animation: dropFall linear forwards;
+    }
+
+    /* ══════════════ EMPTY STATE ══════════════ */
+    .empty {
+      text-align: center; padding: 60px 20px; color: var(--gray-500);
+      animation: fadeUp .4s ease both;
+    }
+    .empty .empty-icon {
+      font-size: 4rem; margin-bottom: 16px; display: inline-block;
+      animation: float 2.5s ease-in-out infinite;
+    }
+    .empty h3 { font-size: 1.2rem; margin-bottom: 8px; color: var(--gray-700); }
+
+    /* ══════════════ TOASTS ══════════════ */
+    .toast-wrap { position: fixed; bottom: 24px; right: 24px; display: flex; flex-direction: column; gap: 8px; z-index: 1000; }
+    .toast {
+      background: var(--green-dark); color: white;
+      padding: 12px 20px; border-radius: 12px;
+      font-size: .9rem; font-weight: 600;
+      box-shadow: var(--shadow-md);
+      display: flex; align-items: center; gap: 8px;
+      animation: toastIn .35s cubic-bezier(.22,1,.36,1) both;
+    }
+    .toast.leaving { animation: toastOut .3s ease forwards; }
+    .toast-icon { font-size: 1.1rem; display: inline-block; animation: wobble .5s ease; }
+
+    /* ══════════════ RESPONSIVE ══════════════ */
+    @media (max-width: 600px) {
+      header { padding: 16px; }
+      .stats-bar, main { padding-left: 16px; padding-right: 16px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useCallback, useRef } = React;
+
+    /* ─── constants ─── */
+    const PLANT_EMOJIS = ['🌿','🌵','🌺','🌸','🍀','🌻','🌱','🪴','🌾','🌹','🍃','🌼'];
+    const FREQUENCY_OPTIONS = [
+      { value: 1,  label: 'Every day' },
+      { value: 2,  label: 'Every 2 days' },
+      { value: 3,  label: 'Every 3 days' },
+      { value: 7,  label: 'Once a week' },
+      { value: 10, label: 'Every 10 days' },
+      { value: 14, label: 'Every 2 weeks' },
+      { value: 30, label: 'Once a month' },
+    ];
+
+    function daysAgo(n) {
+      const d = new Date();
+      d.setDate(d.getDate() - n);
+      return d.toISOString();
+    }
+
+    const SAMPLE_PLANTS = [
+      { id: 1, name: 'Monstera', species: 'Monstera deliciosa', emoji: '🌿', frequencyDays: 7,  lastWatered: daysAgo(6),  location: 'Living room' },
+      { id: 2, name: 'Cactus',   species: 'Echinopsis',         emoji: '🌵', frequencyDays: 14, lastWatered: daysAgo(16), location: 'Windowsill'  },
+      { id: 3, name: 'Orchid',   species: 'Phalaenopsis',       emoji: '🌺', frequencyDays: 3,  lastWatered: daysAgo(2),  location: 'Bedroom'     },
+    ];
+
+    /* ─── helpers ─── */
+    function getStatus(plant) {
+      const daysSince = Math.floor((Date.now() - new Date(plant.lastWatered)) / 86400000);
+      const daysLeft  = plant.frequencyDays - daysSince;
+      if (daysLeft < 0)   return { status: 'danger', label: `Overdue by ${Math.abs(daysLeft)}d`, pct: 100 };
+      if (daysLeft === 0) return { status: 'warn',   label: 'Due today!',                        pct: 95  };
+      if (daysLeft <= 2)  return { status: 'warn',   label: `Due in ${daysLeft}d`,               pct: Math.round((daysSince / plant.frequencyDays) * 100) };
+      return { status: 'ok', label: `Due in ${daysLeft} days`, pct: Math.round((daysSince / plant.frequencyDays) * 100) };
+    }
+
+    function formatDate(iso) {
+      return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    }
+
+    function loadPlants() {
+      try { return JSON.parse(localStorage.getItem('plants')) || SAMPLE_PLANTS; }
+      catch { return SAMPLE_PLANTS; }
+    }
+
+    /* ─── animated counter ─── */
+    function AnimatedNumber({ value }) {
+      const [display, setDisplay] = useState(0);
+      const prev = useRef(0);
+      useEffect(() => {
+        const start = prev.current;
+        const end   = value;
+        prev.current = value;
+        if (start === end) return;
+        const dur    = 600;
+        const t0     = performance.now();
+        function tick(t) {
+          const p = Math.min((t - t0) / dur, 1);
+          const ease = 1 - Math.pow(1 - p, 3);
+          setDisplay(Math.round(start + (end - start) * ease));
+          if (p < 1) requestAnimationFrame(tick);
+        }
+        requestAnimationFrame(tick);
+      }, [value]);
+      return <>{display}</>;
+    }
+
+    /* ─── ripple hook ─── */
+    function useRipple() {
+      const [ripples, setRipples] = useState([]);
+      function spawn(e) {
+        const rect = e.currentTarget.getBoundingClientRect();
+        const id   = Date.now();
+        const size = Math.max(rect.width, rect.height);
+        setRipples(r => [...r, { id, x: e.clientX - rect.left - size/2, y: e.clientY - rect.top - size/2, size }]);
+        setTimeout(() => setRipples(r => r.filter(rp => rp.id !== id)), 600);
+      }
+      return [ripples, spawn];
+    }
+
+    /* ─── toasts ─── */
+    function useToasts() {
+      const [toasts, setToasts] = useState([]);
+      const push = useCallback((msg, icon = '✅') => {
+        const id = Date.now();
+        setToasts(t => [...t, { id, msg, icon, leaving: false }]);
+        setTimeout(() => {
+          setToasts(t => t.map(x => x.id === id ? { ...x, leaving: true } : x));
+          setTimeout(() => setToasts(t => t.filter(x => x.id !== id)), 320);
+        }, 2800);
+      }, []);
+      return [toasts, push];
+    }
+
+    /* ─── water drops ─── */
+    function WaterDrops({ active }) {
+      if (!active) return null;
+      const drops = [
+        { left: '18%', delay: '0s',   dur: '.75s' },
+        { left: '40%', delay: '.12s', dur: '.88s' },
+        { left: '62%', delay: '.06s', dur: '.68s' },
+        { left: '30%', delay: '.25s', dur: '.92s' },
+        { left: '55%', delay: '.18s', dur: '.72s' },
+        { left: '75%', delay: '.08s', dur: '.80s' },
+      ];
+      return (
+        <div className="drops-wrap">
+          {drops.map((d, i) => (
+            <span key={i} className="drop"
+              style={{ left: d.left, top: '10px', animationDelay: d.delay, animationDuration: d.dur }}>
+              💧
+            </span>
+          ))}
+        </div>
+      );
+    }
+
+    /* ─── plant card ─── */
+    function PlantCard({ plant, onWater, onDelete, entering }) {
+      const { status, label, pct } = getStatus(plant);
+      const [ripples, spawnRipple] = useRipple();
+      const [watered,  setWatered]  = useState(false);
+      const [removing, setRemoving] = useState(false);
+      const [shaking,  setShaking]  = useState(false);
+
+      function handleWater(e) {
+        spawnRipple(e);
+        setWatered(true);
+        setShaking(true);
+        setTimeout(() => setWatered(false),  1100);
+        setTimeout(() => setShaking(false),  450);
+        onWater(plant.id);
+      }
+
+      function handleDelete() {
+        setRemoving(true);
+        setTimeout(() => onDelete(plant.id), 280);
+      }
+
+      return (
+        <div className={`plant-card ${status} ${entering ? 'entering' : ''} ${removing ? 'removing' : ''}`}>
+          <WaterDrops active={watered} />
+
+          <div className="card-top">
+            <span className={`plant-icon ${status === 'danger' ? 'overdue' : ''}`}>
+              {plant.emoji}
+            </span>
+            <span className={`badge ${status}`}>{label}</span>
+          </div>
+
+          <div className="plant-name">{plant.name}</div>
+          <div className="plant-species">{plant.species}</div>
+
+          <div className="info-row">
+            <div className="info-chip"><span className="icon">📍</span>{plant.location}</div>
+            <div className="info-chip"><span className="icon">💧</span>Every {plant.frequencyDays}d</div>
+          </div>
+          <div className="info-chip" style={{ marginBottom: '14px', width: 'fit-content' }}>
+            <span className="icon">🗓️</span>Last: {formatDate(plant.lastWatered)}
+          </div>
+
+          <div className="progress-wrap">
+            <div className="progress-label">
+              <span>Watering cycle</span>
+              <span>{Math.min(pct, 100)}%</span>
+            </div>
+            <div className="progress-bar">
+              <div className="progress-fill" style={{ width: `${Math.min(pct, 100)}%` }} />
+            </div>
+          </div>
+
+          <div className="card-actions">
+            <button
+              className={`btn-water ${shaking ? 'watering' : ''}`}
+              onClick={handleWater}
+            >
+              {ripples.map(r => (
+                <span key={r.id} className="ripple"
+                  style={{ left: r.x, top: r.y, width: r.size, height: r.size }} />
+              ))}
+              💧 Water Now
+            </button>
+            <button className="btn-delete" onClick={handleDelete} title="Remove plant">🗑️</button>
+          </div>
+        </div>
+      );
+    }
+
+    /* ─── app ─── */
+    function App() {
+      const [plants,   setPlants]   = useState(loadPlants);
+      const [filter,   setFilter]   = useState('all');
+      const [toasts,   pushToast]   = useToasts();
+      const [newIds,   setNewIds]   = useState(new Set());
+      const [name,     setName]     = useState('');
+      const [species,  setSpecies]  = useState('');
+      const [freq,     setFreq]     = useState(7);
+      const [location, setLocation] = useState('');
+      const [emoji,    setEmoji]    = useState('🌿');
+
+      useEffect(() => { localStorage.setItem('plants', JSON.stringify(plants)); }, [plants]);
+
+      function addPlant(e) {
+        e.preventDefault();
+        if (!name.trim()) return;
+        const plant = {
+          id: Date.now(), name: name.trim(),
+          species: species.trim() || '—', emoji,
+          frequencyDays: Number(freq),
+          lastWatered: new Date().toISOString(),
+          location: location.trim() || '—',
+        };
+        setPlants(p => [plant, ...p]);
+        setNewIds(s => new Set([...s, plant.id]));
+        setTimeout(() => setNewIds(s => { const n = new Set(s); n.delete(plant.id); return n; }), 500);
+        setName(''); setSpecies(''); setLocation(''); setFreq(7); setEmoji('🌿');
+        pushToast(`${plant.emoji} ${plant.name} added!`, '🌱');
+      }
+
+      function waterPlant(id) {
+        setPlants(p => p.map(pl => pl.id === id ? { ...pl, lastWatered: new Date().toISOString() } : pl));
+        const pl = plants.find(p => p.id === id);
+        pushToast(`${pl.emoji} ${pl.name} watered!`, '💧');
+      }
+
+      function deletePlant(id) {
+        const pl = plants.find(p => p.id === id);
+        setPlants(p => p.filter(pl => pl.id !== id));
+        pushToast(`${pl.name} removed`, '🗑️');
+      }
+
+      const statuses = plants.map(getStatus);
+      const counts = {
+        total:  plants.length,
+        ok:     statuses.filter(s => s.status === 'ok').length,
+        warn:   statuses.filter(s => s.status === 'warn').length,
+        danger: statuses.filter(s => s.status === 'danger').length,
+      };
+
+      const statusMap = Object.fromEntries(plants.map((pl, i) => [pl.id, statuses[i].status]));
+      const visible = filter === 'all'
+        ? plants
+        : plants.filter(pl => statusMap[pl.id] === filter);
+
+      return (
+        <>
+          <header>
+            <div className="logo">🪴</div>
+            <div>
+              <h1>Plant Watering Tracker</h1>
+              <p>Never forget to water your plants again</p>
+            </div>
+            <div className="header-orb" />
+            <div className="header-orb2" />
+          </header>
+
+          <div className="stats-bar">
+            {[
+              { key: 'total',  label: 'Total Plants', val: counts.total  },
+              { key: 'ok',     label: 'Doing Fine',   val: counts.ok     },
+              { key: 'warn',   label: 'Water Soon',   val: counts.warn   },
+              { key: 'danger', label: 'Needs Water',  val: counts.danger },
+            ].map(s => (
+              <div key={s.key} className={`stat-card ${s.key}`}>
+                <div className="number"><AnimatedNumber value={s.val} /></div>
+                <div className="label">{s.label}</div>
+              </div>
+            ))}
+          </div>
+
+          <main>
+            <div className="add-section">
+              <h2>➕ Add a New Plant</h2>
+              <form className="add-form" onSubmit={addPlant}>
+                <div className="form-group" style={{ minWidth: '60px', flex: '0 0 auto' }}>
+                  <label>Icon</label>
+                  <select value={emoji} onChange={e => setEmoji(e.target.value)}
+                    style={{ fontSize: '1.4rem', textAlign: 'center' }}>
+                    {PLANT_EMOJIS.map(em => <option key={em} value={em}>{em}</option>)}
+                  </select>
+                </div>
+                <div className="form-group">
+                  <label>Plant Name *</label>
+                  <input value={name} onChange={e => setName(e.target.value)} placeholder="e.g. Monstera" />
+                </div>
+                <div className="form-group">
+                  <label>Species</label>
+                  <input value={species} onChange={e => setSpecies(e.target.value)} placeholder="e.g. Monstera deliciosa" />
+                </div>
+                <div className="form-group">
+                  <label>Location</label>
+                  <input value={location} onChange={e => setLocation(e.target.value)} placeholder="e.g. Living room" />
+                </div>
+                <div className="form-group">
+                  <label>Watering frequency</label>
+                  <select value={freq} onChange={e => setFreq(e.target.value)}>
+                    {FREQUENCY_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+                  </select>
+                </div>
+                <button className="btn-add" type="submit">Add Plant</button>
+              </form>
+            </div>
+
+            <div className="filters">
+              {[
+                { key: 'all',    label: `All (${counts.total})` },
+                { key: 'danger', label: `🚨 Overdue (${counts.danger})` },
+                { key: 'warn',   label: `⚠️ Soon (${counts.warn})` },
+                { key: 'ok',     label: `✅ Fine (${counts.ok})` },
+              ].map(f => (
+                <button
+                  key={f.key}
+                  className={`filter-btn ${f.key} ${filter === f.key ? 'active' : ''}`}
+                  onClick={() => setFilter(f.key)}
+                >{f.label}</button>
+              ))}
+            </div>
+
+            {visible.length === 0 ? (
+              <div className="empty">
+                <div className="empty-icon">🌵</div>
+                <h3>No plants here</h3>
+                <p>Add your first plant above to get started!</p>
+              </div>
+            ) : (
+              <div className="plant-grid">
+                {visible.map(plant => (
+                  <PlantCard
+                    key={plant.id}
+                    plant={plant}
+                    entering={newIds.has(plant.id)}
+                    onWater={waterPlant}
+                    onDelete={deletePlant}
+                  />
+                ))}
+              </div>
+            )}
+          </main>
+
+          <div className="toast-wrap">
+            {toasts.map(t => (
+              <div key={t.id} className={`toast ${t.leaving ? 'leaving' : ''}`}>
+                <span className="toast-icon">{t.icon}</span>
+                {t.msg}
+              </div>
+            ))}
+          </div>
+        </>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+  </script>
+</body>
+</html>
